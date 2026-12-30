@@ -389,6 +389,7 @@ function requireDb(env) {
 
 async function ensureInitialized(env) {
   const db = requireDb(env);
+
   if (!schemaReady) {
     for (const stmt of SCHEMA_STATEMENTS) {
       await db.prepare(stmt).run();
@@ -396,19 +397,43 @@ async function ensureInitialized(env) {
     schemaReady = true;
   }
 
-  const seedEnabled = (env.SEED_ADMIN || 'true').trim().toLowerCase() === 'true';
+  const seedEnabled =
+    (env.SEED_ADMIN || 'true').trim().toLowerCase() === 'true';
+
+  const resetExistingAdmin =
+    (env.RESET_ADMIN_PASSWORD || 'false').trim().toLowerCase() === 'true';
+
   const adminEmail = (env.ADMIN_EMAIL || '').trim().toLowerCase();
   const adminPassword = env.ADMIN_PASSWORD || '';
+
   if (seedEnabled && adminEmail && adminPassword) {
-    const existing = await db.prepare('SELECT id FROM user WHERE email = ?').bind(adminEmail).first();
+    const existing = await db
+      .prepare('SELECT id, password_hash FROM user WHERE email = ?')
+      .bind(adminEmail)
+      .first();
+
+    const adminName =
+      (env.ADMIN_NAME || 'MOMO Admin').trim() || 'MOMO Admin';
+
     if (!existing) {
       const hash = await hashPassword(adminPassword);
-      const adminName = (env.ADMIN_NAME || 'MOMO Admin').trim() || 'MOMO Admin';
+
       await db
         .prepare(
           'INSERT OR IGNORE INTO user (name, email, role, active, password_hash, created_at) VALUES (?, ?, ?, 1, ?, ?)'
         )
         .bind(adminName, adminEmail, 'admin', hash, nowIso())
+        .run();
+
+    } else if (
+      resetExistingAdmin &&
+      !(await verifyPassword(adminPassword, existing.password_hash))
+    ) {
+      const hash = await hashPassword(adminPassword);
+
+      await db
+        .prepare('UPDATE user SET password_hash = ? WHERE id = ?')
+        .bind(hash, existing.id)
         .run();
     }
   }
