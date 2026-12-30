@@ -4,4 +4,6 @@ __pycache__/
 node_modules/
 dist/
 .venv/
+venv/
+*.tsbuildinfo
 .DS_Store
