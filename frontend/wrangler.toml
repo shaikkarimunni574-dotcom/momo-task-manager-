@@ -1,0 +1,18 @@
+name = "momo-task-manager"
+main = "worker/index.js"
+compatibility_date = "2025-12-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# After creating your D1 database in Cloudflare Dashboard -> Storage & databases -> D1:
+# Either bind it in the Dashboard (Settings -> Bindings -> D1 Database -> Variable name: DB)
+# OR uncomment the lines below and paste your real database_id:
+#
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "momo-task-manager-db"
+# database_id = "YOUR_D1_DATABASE_ID"
